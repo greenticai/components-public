@@ -5,7 +5,6 @@
 //! No WIT imports; everything here runs on the host for `cargo test`.
 //! WIT wiring lives in `lib.rs` (invoke-tool dispatch).
 
-#[cfg(feature = "jsonpath")]
 use crate::output::QueryResult;
 use crate::output::ValidateResult;
 
@@ -24,7 +23,7 @@ pub use crate::sort::sort_json;
 
 /// Errors produced by the transform functions.
 ///
-/// `InvalidPath` is only constructed by the two `jsonpath`-gated functions, and
+/// `InvalidPath` is constructed by the JSONPath functions, and
 /// the `Invalid*` prefix is the design extension's own naming — kept so the
 /// copied modules stay diffable against their source.
 #[allow(dead_code)]
@@ -95,23 +94,10 @@ pub fn validate_json(
 /// # Errors
 /// Returns [`TransformError::InvalidPath`] when `path` is not a valid JSONPath
 /// expression (e.g. `"$["`).
-// `query_jsonpath` and `reshape_json` are the two functions in this file that
-// need `jsonpath_lib`, and that crate enables `serde_json/preserve_order`
-// transitively. Cargo unifies features across the workspace, so pulling it in
-// changes the JSON key order EVERY component in this repo emits — it fails
-// component-chat2data-translator's tests immediately, and would silently alter
-// ten components' output in production.
-//
-// So they are compiled out rather than deleted: the code and its tests are the
-// design extension's verbatim, and should come back intact once the dependency
-// question is settled (a jsonpath crate that does not force the feature, or
-// moving this crate out of the workspace). Their two operations are absent from
-// `OPS` in lib.rs meanwhile, which is what keeps the component honest about
-// what it can do.
-#[cfg(feature = "jsonpath")]
 pub fn query_jsonpath(data: &serde_json::Value, path: &str) -> Result<QueryResult, TransformError> {
-    let refs =
-        jsonpath_lib::select(data, path).map_err(|e| TransformError::InvalidPath(e.to_string()))?;
+    let query = serde_json_path::JsonPath::parse(path)
+        .map_err(|e| TransformError::InvalidPath(e.to_string()))?;
+    let refs = query.query(data).all();
 
     let matches: Vec<serde_json::Value> = refs.into_iter().cloned().collect();
     let count = matches.len();
@@ -171,7 +157,7 @@ pub fn merge_json_patch(
 /// For each `(out_key, path_val)` in `mapping`:
 /// - `path_val` must be a `Value::String`; any other type returns
 ///   [`TransformError::InvalidPath`] naming the offending key.
-/// - The JSONPath is evaluated against `data` via `jsonpath_lib::select`.
+/// - The JSONPath is evaluated against `data` via `serde_json_path::JsonPath`.
 ///   A parse error returns [`TransformError::InvalidPath`].
 /// - The output key is set to the **first** match (cloned), or `Value::Null`
 ///   when there are no matches.
@@ -181,7 +167,6 @@ pub fn merge_json_patch(
 /// # Errors
 /// Returns [`TransformError::InvalidPath`] for invalid or non-string mapping
 /// values, or for a JSONPath expression that fails to parse.
-#[cfg(feature = "jsonpath")]
 pub fn reshape_json(
     data: &serde_json::Value,
     mapping: &serde_json::Map<String, serde_json::Value>,
@@ -195,8 +180,9 @@ pub fn reshape_json(
             ))
         })?;
 
-        let matches = jsonpath_lib::select(data, path_str)
-            .map_err(|e| TransformError::InvalidPath(format!("{e}")))?;
+        let query = serde_json_path::JsonPath::parse(path_str)
+            .map_err(|e| TransformError::InvalidPath(e.to_string()))?;
+        let matches = query.query(data).all();
 
         let first = matches
             .into_iter()
@@ -283,7 +269,6 @@ mod tests {
 
     /// Selecting nested fields with a wildcard returns all matching values in
     /// the correct order.
-    #[cfg(feature = "jsonpath")]
     #[test]
     fn query_wildcard_returns_all_matches() {
         let data = json!({"items": [{"n": 1}, {"n": 2}]});
@@ -299,7 +284,6 @@ mod tests {
     // ── query_jsonpath — no matches ───────────────────────────────────────────
 
     /// A valid path that matches nothing returns count=0 and an empty vec.
-    #[cfg(feature = "jsonpath")]
     #[test]
     fn query_no_match_returns_empty() {
         let data = json!({"items": [{"n": 1}, {"n": 2}]});
@@ -314,7 +298,6 @@ mod tests {
     // ── query_jsonpath — invalid path ─────────────────────────────────────────
 
     /// An unparseable JSONPath expression must return Err(TransformError::InvalidPath(_)).
-    #[cfg(feature = "jsonpath")]
     #[test]
     fn query_invalid_path_returns_error() {
         let data = json!({"a": 1});
@@ -407,7 +390,6 @@ mod tests {
     /// Input: `{"user":{"name":"Ada","age":36},"tags":["x","y"]}`
     /// Mapping: `{"n":"$.user.name","first_tag":"$.tags[0]"}`
     /// Expected: `{"n":"Ada","first_tag":"x"}`
-    #[cfg(feature = "jsonpath")]
     #[test]
     fn reshape_extracts_first_match_for_each_key() {
         let data = json!({"user": {"name": "Ada", "age": 36}, "tags": ["x", "y"]});
@@ -420,7 +402,6 @@ mod tests {
     }
 
     /// A path in the mapping that has no match produces null for that key.
-    #[cfg(feature = "jsonpath")]
     #[test]
     fn reshape_no_match_produces_null_for_key() {
         let data = json!({"user": {"name": "Ada"}});
@@ -433,7 +414,6 @@ mod tests {
     }
 
     /// A mapping value that is not a valid JSONPath string returns Err(InvalidPath).
-    #[cfg(feature = "jsonpath")]
     #[test]
     fn reshape_invalid_jsonpath_string_returns_error() {
         let data = json!({"a": 1});
@@ -446,7 +426,6 @@ mod tests {
     }
 
     /// A mapping value that is not a string (e.g. a number) returns Err(InvalidPath).
-    #[cfg(feature = "jsonpath")]
     #[test]
     fn reshape_non_string_mapping_value_returns_error() {
         let data = json!({"a": 1});

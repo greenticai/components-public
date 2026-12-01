@@ -1,0 +1,71 @@
+name: Transform runtime contract
+on:
+  pull_request:
+    paths:
+      - 'crates/component-transform/**'
+      - 'ci/test_transform_wasm.py'
+      - '.github/workflows/transform-runtime.yml'
+      - 'Cargo.lock'
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish a new immutable candidate artifact after verification
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.95.0
+        with:
+          targets: wasm32-wasip2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install matching Cloud Run engine and CBOR tooling
+        run: |
+          curl --fail --location --retry 3 https://github.com/bytecodealliance/wasmtime/releases/download/v45.0.3/wasmtime-v45.0.3-x86_64-linux.tar.xz -o /tmp/wasmtime.tar.xz
+          tar -xJf /tmp/wasmtime.tar.xz -C /tmp
+          echo /tmp/wasmtime-v45.0.3-x86_64-linux >> "$GITHUB_PATH"
+          python -m pip install cbor2==6.3.0
+      - name: Native tests and authoritative contract
+        run: |
+          cargo test -p component-transform --locked
+          cargo run -p component-transform --example export_contract --locked > transform-contract.json
+      - name: Build and execute the real component
+        run: |
+          cargo build -p component-transform --release --target wasm32-wasip2 --locked
+          python ci/test_transform_wasm.py --wasmtime wasmtime --wasm target/wasm32-wasip2/release/component_transform.wasm --contract transform-contract.json
+          sha256sum target/wasm32-wasip2/release/component_transform.wasm > transform-wasm.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-transform-runtime
+          path: |
+            target/wasm32-wasip2/release/component_transform.wasm
+            transform-contract.json
+            transform-wasm.sha256
+      - uses: oras-project/setup-oras@v1
+        if: github.event_name == 'workflow_dispatch' && inputs.publish
+      - name: Publish a unique source-annotated candidate
+        if: github.event_name == 'workflow_dispatch' && inputs.publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          printf '%s' "$GH_TOKEN" | oras login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          ref="ghcr.io/greenticai/component/component-transform:transform-${GITHUB_SHA}-run-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          oras push "$ref" --artifact-type application/wasm \
+            --annotation "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --annotation "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            target/wasm32-wasip2/release/component_transform.wasm:application/wasm
+          oras manifest fetch --descriptor "$ref" > transform-oci-descriptor.json
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.publish
+        with:
+          name: transform-runtime-publication
+          path: transform-oci-descriptor.json

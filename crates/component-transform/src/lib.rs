@@ -8,14 +8,8 @@
 //! be a flow step. This crate is the other half — the same operation exported
 //! as a flow node, through `greentic:component/node@0.6`.
 //!
-//! It carries ONE operation on purpose. The point of the first component is to
-//! prove the whole path (palette -> flow builder -> pack build -> runner), and
-//! a path that works for one operation works for twelve; twelve written before
-//! the first one runs is twelve to redo.
-//!
-//! Why this integration first: `json_pick` needs no network and no secrets, so
-//! nothing here depends on host capabilities. Whatever fails is the seam being
-//! tested, not an HTTP or credential problem wearing its clothes.
+//! The runtime contract is exported from `contract`: operation names and their
+//! actual input/output JSON schemas are shared by native tests and node.describe.
 
 use serde::Serialize;
 use serde_json::Value;
@@ -25,12 +19,14 @@ use greentic_types::cbor::canonical;
 pub use describe::{SchemaIr, input_schema, output_schema};
 pub use select::pick_json;
 
+pub mod contract;
 mod core;
 mod describe;
 mod flatten;
 mod ops;
 mod output;
 mod patch;
+mod records;
 mod select;
 mod sort;
 
@@ -52,24 +48,15 @@ const COMPONENT_VERSION: &str = env!("CARGO_PKG_VERSION");
 /// `operation` of a node type in `greentic.transform`'s describe.json. The
 /// runner dispatches on it and does not default, so a mismatch is a flow that
 /// builds green and dies on its first run.
-pub const OPS: &[&str] = &[
-    "json_validate",
-    "json_merge_patch",
-    "json_flatten",
-    "json_unflatten",
-    "json_dedup",
-    "json_pick",
-    "json_omit",
-    "json_patch",
-    "json_diff",
-    "json_sort",
-];
+pub use contract::OPS;
 
 /// Route an operation name to its handler. Extracted from the WIT layer so it
 /// is testable off-wasm; the `node::Guest` impl is a thin wrapper over it.
 pub fn dispatch(op: &str, input: &Value) -> Value {
     match op {
         "json_validate" => ops::json_validate(input),
+        "jsonpath_query" => ops::jsonpath_query(input),
+        "json_reshape" => ops::json_reshape(input),
         "json_merge_patch" => ops::json_merge_patch(input),
         "json_flatten" => ops::json_flatten(input),
         "json_unflatten" => ops::json_unflatten(input),
@@ -79,21 +66,30 @@ pub fn dispatch(op: &str, input: &Value) -> Value {
         "json_patch" => ops::json_patch(input),
         "json_diff" => ops::json_diff(input),
         "json_sort" => ops::json_sort(input),
-        other => ops::err(format!("unsupported op: {other}")),
+        other => match records::dispatch(other, input) {
+            Some(Ok(value)) => ops::ok(value),
+            Some(Err(error)) => ops::err(error),
+            None => ops::err(format!("unsupported op: {other}")),
+        },
     }
 }
 
 /// One line per operation, shown wherever the descriptor is rendered.
 ///
-/// Note these ops all declare the SAME open input schema. That is deliberate:
-/// the authoritative, field-level schema an operator authors against is the node
-/// type's `config_schema` in `greentic.transform`'s describe.json, which is the
-/// TOOL's own `input_schema` copied verbatim. Writing a second, hand-built
-/// SchemaIr per operation here would create a rival source of truth for the same
-/// twelve argument shapes, and nothing would detect the two drifting apart.
 pub fn op_summary(op: &str) -> &'static str {
     match op {
         "json_validate" => "Validate JSON against a JSON Schema",
+        "jsonpath_query" => "Select or filter JSON values using JSONPath",
+        "json_reshape" => "Construct an object from JSONPath field mappings",
+        "json_count" => "Count records",
+        "json_filter" => "Filter records using actual field values and optional All selections",
+        "json_group_by" => "Group records by an exact field path and count each group",
+        "json_distinct" => "Extract distinct values from a record field",
+        "json_project" => "Select nested fields from every record",
+        "json_join" => "Join datasets using explicit canonical identifier paths",
+        "json_paginate" => "Select a page of records with total and remaining-page metadata",
+        "json_parse" => "Parse JSON-encoded strings, including fields in record envelopes",
+        "json_choices" => "Construct distinct Adaptive Card choices from current record values",
         "json_merge_patch" => "Apply an RFC 7386 JSON Merge Patch",
         "json_flatten" => "Flatten nested JSON to delimiter-joined keys",
         "json_unflatten" => "Rebuild nested JSON from delimiter-joined keys",
@@ -166,14 +162,15 @@ impl node::Guest for Component {
                     summary: Some(op_summary(op).to_string()),
                     input: node::IoSchema {
                         schema: node::SchemaSource::InlineCbor(canonical_cbor_bytes(
-                            &input_schema(),
+                            &contract::input_schema(op).expect("registered operation input schema"),
                         )),
                         content_type: "application/cbor".to_string(),
                         schema_version: None,
                     },
                     output: node::IoSchema {
                         schema: node::SchemaSource::InlineCbor(canonical_cbor_bytes(
-                            &output_schema(),
+                            &contract::output_schema(op)
+                                .expect("registered operation output schema"),
                         )),
                         content_type: "application/cbor".to_string(),
                         schema_version: None,

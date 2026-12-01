@@ -67,6 +67,16 @@ Current scope includes chat2data components, message/event adapters, `component-
   - All four use `crate-type = ["cdylib", "rlib"]`. `cdylib` is required — without it `cargo component build` emits no `.wasm` and the extension cannot be packed or published at all. Correspondingly, `bindings::export!` must stay behind `#[cfg(target_arch = "wasm32")]` in every one of them: the generated `export_name`s are WIT-qualified names containing `:` and `@`, and an ungated `export!` makes the native `cdylib` link fail with `rust-lld: ... list:3: ; expected, but got :`. The two settings are a pair; changing one without the other breaks either publishing or `make build`.
   - Verify a describe/packaging change with `CARGO_TARGET_DIR=$(mktemp -d) gtdx publish --dry-run`. A dry-run against the shared workspace target dir can pass on a stale `.wasm` left by an earlier build and hide exactly this failure.
 
+- **Path:** `crates/component-transform`
+- **Role:** Pure deterministic JSON and nested-record collection runtime.
+- **Key functionality:**
+  - Declares and executes 21 operations, including default-build JSONPath and reshape; `serde_json_path` avoids forcing workspace-wide preserve-order behavior.
+  - `src/contract.rs` owns per-operation input/output JSON schemas used by `describe()` and `examples/export_contract.rs`; outputs preserve the `{ok,result}` / `{ok:false,error}` application envelope.
+  - `src/records.rs` adds count, dynamic group counts, distinct, projection, explicit-key joins, optional filtering, pagination, JSON parsing and Adaptive Card choice sets. Nested field paths never conflate storage IDs with canonical entity IDs.
+  - Representative nested inventory fixtures cover changing source status values, dynamic vendor/equipment choices, All filters, canonical site joins and failures versus empty results.
+  - Validation: the full `ci/local_check.sh` passed (1,500 native tests and ten README wizard scenarios), workspace Clippy passed with warnings denied, and all 21 operations/schema contracts passed direct WASM execution with Wasmtime 45.0.3.
+  - `ci/test_transform_wasm.py` verifies actual node-world descriptors and all operations on the cloud-matching Wasmtime version; `.github/workflows/transform-runtime.yml` verifies and optionally publishes a unique immutable candidate with source provenance.
+
 - **Path:** `crates/gtest-fixture-exporter`
 - **Role:** Helper for producing fixture metadata for Greentic test flows.
 
