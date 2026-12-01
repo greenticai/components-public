@@ -1,0 +1,591 @@
+[
+  [
+    "json_validate",
+    {
+      "data": {},
+      "schema": {
+        "type": "object"
+      }
+    }
+  ],
+  [
+    "jsonpath_query",
+    {
+      "data": [
+        {
+          "id": "storage-a",
+          "data": {
+            "id": "asset-a",
+            "status": "Ready",
+            "vendor": "Aster",
+            "equipment": "Router",
+            "site_id": "site-west"
+          }
+        },
+        {
+          "id": "storage-b",
+          "data": {
+            "id": "asset-b",
+            "status": "Degraded",
+            "vendor": "Orion",
+            "equipment": "Switch",
+            "site_id": "site-east"
+          }
+        },
+        {
+          "id": "storage-c",
+          "data": {
+            "id": "asset-c",
+            "status": "Ready",
+            "vendor": "Orion",
+            "equipment": "Router",
+            "site_id": "site-west"
+          }
+        },
+        {
+          "id": "storage-d",
+          "data": {
+            "id": "asset-d",
+            "status": "Maintenance",
+            "vendor": "Nova",
+            "equipment": "Sensor",
+            "site_id": "site-new"
+          }
+        }
+      ],
+      "path": "$[*].data.id"
+    }
+  ],
+  [
+    "json_merge_patch",
+    {
+      "target": {},
+      "patch": {
+        "a": 1
+      }
+    }
+  ],
+  [
+    "json_reshape",
+    {
+      "data": {
+        "a": 1
+      },
+      "mapping": {
+        "b": "$.a"
+      }
+    }
+  ],
+  [
+    "json_flatten",
+    {
+      "data": {
+        "a": {
+          "b": 1
+        }
+      }
+    }
+  ],
+  [
+    "json_unflatten",
+    {
+      "data": {
+        "a.b": 1
+      }
+    }
+  ],
+  [
+    "json_dedup",
+    {
+      "data": [
+        1,
+        1,
+        2
+      ]
+    }
+  ],
+  [
+    "json_pick",
+    {
+      "data": {
+        "a": 1
+      },
+      "keys": [
+        "a"
+      ]
+    }
+  ],
+  [
+    "json_omit",
+    {
+      "data": {
+        "a": 1
+      },
+      "keys": [
+        "a"
+      ]
+    }
+  ],
+  [
+    "json_patch",
+    {
+      "data": {},
+      "patch": [
+        {
+          "op": "add",
+          "path": "/a",
+          "value": 1
+        }
+      ]
+    }
+  ],
+  [
+    "json_diff",
+    {
+      "from": {},
+      "to": {
+        "a": 1
+      }
+    }
+  ],
+  [
+    "json_sort",
+    {
+      "data": [
+        {
+          "id": "storage-a",
+          "data": {
+            "id": "asset-a",
+            "status": "Ready",
+            "vendor": "Aster",
+            "equipment": "Router",
+            "site_id": "site-west"
+          }
+        },
+        {
+          "id": "storage-b",
+          "data": {
+            "id": "asset-b",
+            "status": "Degraded",
+            "vendor": "Orion",
+            "equipment": "Switch",
+            "site_id": "site-east"
+          }
+        },
+        {
+          "id": "storage-c",
+          "data": {
+            "id": "asset-c",
+            "status": "Ready",
+            "vendor": "Orion",
+            "equipment": "Router",
+            "site_id": "site-west"
+          }
+        },
+        {
+          "id": "storage-d",
+          "data": {
+            "id": "asset-d",
+            "status": "Maintenance",
+            "vendor": "Nova",
+            "equipment": "Sensor",
+            "site_id": "site-new"
+          }
+        }
+      ],
+      "by": "data.status"
+    }
+  ],
+  [
+    "json_count",
+    {
+      "data": [
+        {
+          "id": "storage-a",
+          "data": {
+            "id": "asset-a",
+            "status": "Ready",
+            "vendor": "Aster",
+            "equipment": "Router",
+            "site_id": "site-west"
+          }
+        },
+        {
+          "id": "storage-b",
+          "data": {
+            "id": "asset-b",
+            "status": "Degraded",
+            "vendor": "Orion",
+            "equipment": "Switch",
+            "site_id": "site-east"
+          }
+        },
+        {
+          "id": "storage-c",
+          "data": {
+            "id": "asset-c",
+            "status": "Ready",
+            "vendor": "Orion",
+            "equipment": "Router",
+            "site_id": "site-west"
+          }
+        },
+        {
+          "id": "storage-d",
+          "data": {
+            "id": "asset-d",
+            "status": "Maintenance",
+            "vendor": "Nova",
+            "equipment": "Sensor",
+            "site_id": "site-new"
+          }
+        }
+      ]
+    }
+  ],
+  [
+    "json_filter",
+    {
+      "data": [
+        {
+          "id": "storage-a",
+          "data": {
+            "id": "asset-a",
+            "status": "Ready",
+            "vendor": "Aster",
+            "equipment": "Router",
+            "site_id": "site-west"
+          }
+        },
+        {
+          "id": "storage-b",
+          "data": {
+            "id": "asset-b",
+            "status": "Degraded",
+            "vendor": "Orion",
+            "equipment": "Switch",
+            "site_id": "site-east"
+          }
+        },
+        {
+          "id": "storage-c",
+          "data": {
+            "id": "asset-c",
+            "status": "Ready",
+            "vendor": "Orion",
+            "equipment": "Router",
+            "site_id": "site-west"
+          }
+        },
+        {
+          "id": "storage-d",
+          "data": {
+            "id": "asset-d",
+            "status": "Maintenance",
+            "vendor": "Nova",
+            "equipment": "Sensor",
+            "site_id": "site-new"
+          }
+        }
+      ],
+      "filters": []
+    }
+  ],
+  [
+    "json_group_by",
+    {
+      "data": [
+        {
+          "id": "storage-a",
+          "data": {
+            "id": "asset-a",
+            "status": "Ready",
+            "vendor": "Aster",
+            "equipment": "Router",
+            "site_id": "site-west"
+          }
+        },
+        {
+          "id": "storage-b",
+          "data": {
+            "id": "asset-b",
+            "status": "Degraded",
+            "vendor": "Orion",
+            "equipment": "Switch",
+            "site_id": "site-east"
+          }
+        },
+        {
+          "id": "storage-c",
+          "data": {
+            "id": "asset-c",
+            "status": "Ready",
+            "vendor": "Orion",
+            "equipment": "Router",
+            "site_id": "site-west"
+          }
+        },
+        {
+          "id": "storage-d",
+          "data": {
+            "id": "asset-d",
+            "status": "Maintenance",
+            "vendor": "Nova",
+            "equipment": "Sensor",
+            "site_id": "site-new"
+          }
+        }
+      ],
+      "field": "data.status"
+    }
+  ],
+  [
+    "json_distinct",
+    {
+      "data": [
+        {
+          "id": "storage-a",
+          "data": {
+            "id": "asset-a",
+            "status": "Ready",
+            "vendor": "Aster",
+            "equipment": "Router",
+            "site_id": "site-west"
+          }
+        },
+        {
+          "id": "storage-b",
+          "data": {
+            "id": "asset-b",
+            "status": "Degraded",
+            "vendor": "Orion",
+            "equipment": "Switch",
+            "site_id": "site-east"
+          }
+        },
+        {
+          "id": "storage-c",
+          "data": {
+            "id": "asset-c",
+            "status": "Ready",
+            "vendor": "Orion",
+            "equipment": "Router",
+            "site_id": "site-west"
+          }
+        },
+        {
+          "id": "storage-d",
+          "data": {
+            "id": "asset-d",
+            "status": "Maintenance",
+            "vendor": "Nova",
+            "equipment": "Sensor",
+            "site_id": "site-new"
+          }
+        }
+      ],
+      "field": "data.vendor"
+    }
+  ],
+  [
+    "json_project",
+    {
+      "data": [
+        {
+          "id": "storage-a",
+          "data": {
+            "id": "asset-a",
+            "status": "Ready",
+            "vendor": "Aster",
+            "equipment": "Router",
+            "site_id": "site-west"
+          }
+        },
+        {
+          "id": "storage-b",
+          "data": {
+            "id": "asset-b",
+            "status": "Degraded",
+            "vendor": "Orion",
+            "equipment": "Switch",
+            "site_id": "site-east"
+          }
+        },
+        {
+          "id": "storage-c",
+          "data": {
+            "id": "asset-c",
+            "status": "Ready",
+            "vendor": "Orion",
+            "equipment": "Router",
+            "site_id": "site-west"
+          }
+        },
+        {
+          "id": "storage-d",
+          "data": {
+            "id": "asset-d",
+            "status": "Maintenance",
+            "vendor": "Nova",
+            "equipment": "Sensor",
+            "site_id": "site-new"
+          }
+        }
+      ],
+      "mapping": {
+        "id": "data.id"
+      }
+    }
+  ],
+  [
+    "json_join",
+    {
+      "left": [
+        {
+          "id": "storage-a",
+          "data": {
+            "id": "asset-a",
+            "status": "Ready",
+            "vendor": "Aster",
+            "equipment": "Router",
+            "site_id": "site-west"
+          }
+        },
+        {
+          "id": "storage-b",
+          "data": {
+            "id": "asset-b",
+            "status": "Degraded",
+            "vendor": "Orion",
+            "equipment": "Switch",
+            "site_id": "site-east"
+          }
+        },
+        {
+          "id": "storage-c",
+          "data": {
+            "id": "asset-c",
+            "status": "Ready",
+            "vendor": "Orion",
+            "equipment": "Router",
+            "site_id": "site-west"
+          }
+        },
+        {
+          "id": "storage-d",
+          "data": {
+            "id": "asset-d",
+            "status": "Maintenance",
+            "vendor": "Nova",
+            "equipment": "Sensor",
+            "site_id": "site-new"
+          }
+        }
+      ],
+      "right": [],
+      "left_key": "data.site_id",
+      "right_key": "data.id"
+    }
+  ],
+  [
+    "json_paginate",
+    {
+      "data": [
+        {
+          "id": "storage-a",
+          "data": {
+            "id": "asset-a",
+            "status": "Ready",
+            "vendor": "Aster",
+            "equipment": "Router",
+            "site_id": "site-west"
+          }
+        },
+        {
+          "id": "storage-b",
+          "data": {
+            "id": "asset-b",
+            "status": "Degraded",
+            "vendor": "Orion",
+            "equipment": "Switch",
+            "site_id": "site-east"
+          }
+        },
+        {
+          "id": "storage-c",
+          "data": {
+            "id": "asset-c",
+            "status": "Ready",
+            "vendor": "Orion",
+            "equipment": "Router",
+            "site_id": "site-west"
+          }
+        },
+        {
+          "id": "storage-d",
+          "data": {
+            "id": "asset-d",
+            "status": "Maintenance",
+            "vendor": "Nova",
+            "equipment": "Sensor",
+            "site_id": "site-new"
+          }
+        }
+      ]
+    }
+  ],
+  [
+    "json_parse",
+    {
+      "data": "{\"a\":1}"
+    }
+  ],
+  [
+    "json_choices",
+    {
+      "data": [
+        {
+          "id": "storage-a",
+          "data": {
+            "id": "asset-a",
+            "status": "Ready",
+            "vendor": "Aster",
+            "equipment": "Router",
+            "site_id": "site-west"
+          }
+        },
+        {
+          "id": "storage-b",
+          "data": {
+            "id": "asset-b",
+            "status": "Degraded",
+            "vendor": "Orion",
+            "equipment": "Switch",
+            "site_id": "site-east"
+          }
+        },
+        {
+          "id": "storage-c",
+          "data": {
+            "id": "asset-c",
+            "status": "Ready",
+            "vendor": "Orion",
+            "equipment": "Router",
+            "site_id": "site-west"
+          }
+        },
+        {
+          "id": "storage-d",
+          "data": {
+            "id": "asset-d",
+            "status": "Maintenance",
+            "vendor": "Nova",
+            "equipment": "Sensor",
+            "site_id": "site-new"
+          }
+        }
+      ],
+      "value_field": "data.vendor"
+    }
+  ]
+]

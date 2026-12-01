@@ -88,6 +88,7 @@ pub fn json_flatten(input: &Value) -> Value {
     let data = tri!(field(input, "data"));
     let sep = input
         .get("separator")
+        .or_else(|| input.get("delimiter"))
         .and_then(Value::as_str)
         .unwrap_or(".");
     ok(flatten_json(data, sep))
@@ -97,6 +98,7 @@ pub fn json_unflatten(input: &Value) -> Value {
     let data = tri!(object(input, "data"));
     let sep = input
         .get("separator")
+        .or_else(|| input.get("delimiter"))
         .and_then(Value::as_str)
         .unwrap_or(".");
     match unflatten_json(data, sep) {
@@ -150,5 +152,26 @@ pub fn json_sort(input: &Value) -> Value {
     match sort_json(data, by, desc) {
         Ok(r) => ok(serde_json::to_value(r).unwrap_or(Value::Null)),
         Err(e) => from_transform(e),
+    }
+}
+
+pub fn jsonpath_query(input: &Value) -> Value {
+    let data = tri!(field(input, "data"));
+    let path = match tri!(field(input, "path")).as_str() {
+        Some(path) => path,
+        None => return err("`path` must be a JSONPath string"),
+    };
+    match crate::core::query_jsonpath(data, path) {
+        Ok(result) => ok(serde_json::to_value(result).unwrap_or(Value::Null)),
+        Err(error) => from_transform(error),
+    }
+}
+
+pub fn json_reshape(input: &Value) -> Value {
+    let data = tri!(field(input, "data"));
+    let mapping = tri!(object(input, "mapping"));
+    match crate::core::reshape_json(data, mapping) {
+        Ok(result) => ok(result),
+        Err(error) => from_transform(error),
     }
 }

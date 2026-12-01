@@ -109,8 +109,8 @@ pub fn sort_json(
         if let Some(key) = by {
             null_a = Value::Null;
             null_b = Value::Null;
-            ka = a.get(key).unwrap_or(&null_a);
-            kb = b.get(key).unwrap_or(&null_b);
+            ka = crate::records::field(a, key).unwrap_or(&null_a);
+            kb = crate::records::field(b, key).unwrap_or(&null_b);
         } else {
             ka = a;
             kb = b;

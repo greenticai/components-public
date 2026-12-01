@@ -1,0 +1,42 @@
+[
+  {
+    "id": "storage-a",
+    "data": {
+      "id": "asset-a",
+      "status": "Ready",
+      "vendor": "Aster",
+      "equipment": "Router",
+      "site_id": "site-west"
+    }
+  },
+  {
+    "id": "storage-b",
+    "data": {
+      "id": "asset-b",
+      "status": "Degraded",
+      "vendor": "Orion",
+      "equipment": "Switch",
+      "site_id": "site-east"
+    }
+  },
+  {
+    "id": "storage-c",
+    "data": {
+      "id": "asset-c",
+      "status": "Ready",
+      "vendor": "Orion",
+      "equipment": "Router",
+      "site_id": "site-west"
+    }
+  },
+  {
+    "id": "storage-d",
+    "data": {
+      "id": "asset-d",
+      "status": "Maintenance",
+      "vendor": "Nova",
+      "equipment": "Sensor",
+      "site_id": "site-new"
+    }
+  }
+]
